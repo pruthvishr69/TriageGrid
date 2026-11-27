@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>TriageGrid — Emergency Hospital Resource Allocation</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <!-- Persistent Sidebar -->
+      <aside class="sidebar" id="sidebar">
+        <div class="sidebar-brand">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <rect width="24" height="24" rx="4" class="brand-bg" />
+            <path d="M10.5 6H13.5V10.5H18V13.5H13.5V18H10.5V13.5H6V10.5H10.5V6Z" fill="#C83228" />
+          </svg>
+          <span class="brand-wordmark">TriageGrid</span>
+        </div>
+
+        <nav class="sidebar-nav" aria-label="Primary Workspace">
+          <button type="button" class="nav-btn active" data-nav="command">
+            <span>Overview</span>
+            <span class="nav-count tabular" id="nav-waiting-count">0</span>
+          </button>
+          <button type="button" class="nav-btn" data-nav="routing">
+            <span>Regional Routing</span>
+            <span class="nav-count tabular" id="nav-enroute-count">0</span>
+          </button>
+          <button type="button" class="nav-btn" data-nav="analytics">
+            <span>ER Analytics</span>
+          </button>
+        </nav>
+
+        <div class="sidebar-footer">
+          <button type="button" class="theme-toggle" id="theme-toggle">
+            <span>Light/Dark Mode</span>
+            <span id="theme-label" class="mono">Light</span>
+          </button>
+          <div class="sidebar-shift-meta">
+            <div id="sidebar-shift-name" class="shift-name">Morning Shift</div>
+            <div id="sidebar-shift-hours" class="mono muted">07:00–15:00 IST</div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Main Workspace -->
+      <div class="main-wrap">
+        <header class="topbar">
+          <div class="topbar-left">
+            <button type="button" class="btn-outline mobile-menu-btn" id="mobile-menu-btn">
+              Menu
+            </button>
+            <h2 class="topbar-title" id="topbar-title">Command Overview</h2>
+          </div>
+          <div class="topbar-right">
+            <span class="mono tabular clock-readout" id="ist-clock">--:--:-- IST</span>
+            <button type="button" class="btn-primary" id="open-intake-btn">
+              + Register Patient
+            </button>
+          </div>
+        </header>
+
+        <main class="main-content">
+          <div id="action-banner" class="banner hidden" role="status">
+            <span id="action-banner-text"></span>
+            <button type="button" class="btn-link" id="dismiss-banner-btn">Dismiss</button>
+          </div>
+          <div id="view-root"></div>
+        </main>
+      </div>
+    </div>
+
+    <!-- Patient Registration Modal -->
+    <div id="intake-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="modal-card">
+        <div class="modal-header">
+          <div>
+            <h3>Register Emergency Patient</h3>
+            <p class="muted text-xs">
+              Admit into live priority queue with automatic clinical care pathway
+            </p>
+          </div>
+          <button type="button" class="btn-outline" id="close-intake-btn">Close</button>
+        </div>
+        <form id="intake-form" class="modal-body">
+          <div class="form-grid-2">
+            <label class="field">
+              <span>Patient Name *</span>
+              <input type="text" name="name" required placeholder="e.g. Rohan Sharma" />
+            </label>
+            <div class="form-grid-2">
+              <label class="field">
+                <span>Age</span>
+                <input type="number" name="age" min="1" max="120" value="48" />
+              </label>
+              <label class="field">
+                <span>Sex</span>
+                <select name="sex">
+                  <option value="M">M</option>
+                  <option value="F">F</option>
+                </select>
+              </label>
+            </div>
+          </div>
+
+          <label class="field">
+            <span>Chief Complaint *</span>
+            <input
+              type="text"
+              name="chiefComplaint"
+              required
+              placeholder="e.g. Acute chest pain radiating to left arm"
+            />
+          </label>
+
+          <div class="form-grid-2">
+            <label class="field">
+              <span>Acuity (ESI)</span>
+              <select name="esi">
+                <option value="1">ESI-1 Critical (Resuscitation)</option>
+                <option value="2">ESI-2 Emergent</option>
+                <option value="3" selected>ESI-3 Urgent</option>
+                <option value="4">ESI-4 Less Urgent</option>
+                <option value="5">ESI-5 Non-Urgent</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Clinical Specialty</span>
+              <select name="specialty">
+                <option value="General Emergency">General Emergency</option>
+                <option value="Cardiology">Cardiology</option>
+                <option value="Trauma">Trauma</option>
+                <option value="Neurology">Neurology</option>
+                <option value="Respiratory">Respiratory</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="form-grid-2">
+            <label class="field">
+              <span>Emergency Protocol</span>
+              <select name="activeProtocol">
+                <option value="">None</option>
+                <option value="Code STEMI">Code STEMI</option>
+                <option value="Code Stroke">Code Stroke</option>
+                <option value="Code Trauma">Code Trauma</option>
+                <option value="Sepsis Bundle">Sepsis Bundle</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Isolation Precaution</span>
+              <select name="isolation">
+                <option value="None">None</option>
+                <option value="Airborne">Airborne (Negative Pressure)</option>
+                <option value="Droplet">Droplet</option>
+                <option value="Contact">Contact</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="form-grid-4">
+            <label class="field">
+              <span>HR (bpm)</span>
+              <input type="number" name="heartRate" value="104" />
+            </label>
+            <label class="field">
+              <span>SpO₂ (%)</span>
+              <input type="number" name="spo2" value="96" />
+            </label>
+            <label class="field">
+              <span>Systolic BP</span>
+              <input type="number" name="systolicBp" value="118" />
+            </label>
+            <label class="field">
+              <span>Resp Rate</span>
+              <input type="number" name="respRate" value="20" />
+            </label>
+          </div>
+
+          <div class="form-grid-2">
+            <label class="field">
+              <span>Blood Type</span>
+              <select name="bloodType">
+                <option value="Unknown">Unknown</option>
+                <option value="O-">O-</option>
+                <option value="O+">O+</option>
+                <option value="A+">A+</option>
+                <option value="A-">A-</option>
+                <option value="B+">B+</option>
+                <option value="B-">B-</option>
+                <option value="AB+">AB+</option>
+                <option value="AB-">AB-</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Allergies (comma separated)</span>
+              <input type="text" name="allergies" placeholder="e.g. Penicillin" />
+            </label>
+          </div>
+
+          <label class="checkbox-row">
+            <input type="checkbox" name="requiresVentilator" />
+            <span>Requires mechanical ventilator on admission</span>
+          </label>
+
+          <div class="modal-footer">
+            <button type="button" class="btn-outline" id="cancel-intake-btn">Cancel</button>
+            <button type="submit" class="btn-primary">Register Patient</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Patient Detail Side Drawer -->
+    <div id="patient-drawer" class="drawer-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="drawer-panel">
+        <div class="modal-header">
+          <div>
+            <h3 id="drawer-patient-name">Patient Chart</h3>
+            <p id="drawer-patient-meta" class="muted text-xs mono"></p>
+          </div>
+          <button type="button" class="btn-outline" id="close-drawer-btn">Close</button>
+        </div>
+        <div id="drawer-content" class="drawer-body"></div>
+      </div>
+    </div>
+
+    <script src="/app.js"></script>
+  </body>
+</html>
